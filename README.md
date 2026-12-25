@@ -76,3 +76,13 @@ design rules, multi-task learning, and eventually real PCB design application.
 
 Three-person team.  
 Advisor: 鄭維凱
+
+## Running
+
+```bash
+pip install -r requirements.txt
+python PPO_train.py   # saves RL_agent_a.pt
+python PPO_test.py    # loads RL_agent_a.pt
+```
+
+Trained weights are not included, so train before testing.
