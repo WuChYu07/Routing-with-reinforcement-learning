@@ -74,5 +74,5 @@ design rules, multi-task learning, and eventually real PCB design application.
 
 ## Team
 
-10927241 吳政遠 · 10927242 蕭育傑 · 10927249 游柏揚
+Three-person team.  
 Advisor: 鄭維凱
