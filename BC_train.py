@@ -14,9 +14,8 @@ if __name__ == "__main__":
     env = RoutingEnv(start_pos, end_pos)
     max_step = env.wsize ** 2
 
-    device = torch.device('cuda')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     PPO_model = ACNetwork().to(device)
-    #PPO_model.load_state_dict(torch.load('IL_agent_a.pt'))
 
     # ----------------------------------------- #
     # 參數設置
@@ -71,13 +70,14 @@ if __name__ == "__main__":
             action_p = PPO_agent[executing_id-1].deterministic_action(state)
             action = expert.policy[num_step]
             #print(action, action_p)
+            # 要在 step 之前記錄：env.step 會直接改動同一個 state 物件
+            transition_dict['observations'].append(state.getObservation(executing_id))
+            transition_dict['distances'].append(state.getDistance(executing_id))
+            transition_dict['positions'].append(state.getPos(executing_id))
             next_state, reward, done, _ = env.step(executing_id, action)  # 环境更新
             if action_p != action:
                 dif += 1
             #     print(action, action_p)
-            transition_dict['observations'].append(state.getObservation(executing_id))
-            transition_dict['distances'].append(state.getDistance(executing_id))
-            transition_dict['positions'].append(state.getPos(executing_id))
             transition_dict['actions'].append(action)
             # 更新狀態
             state = next_state

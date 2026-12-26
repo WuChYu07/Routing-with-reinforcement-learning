@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import torch
 from Net import ACNetwork
@@ -14,15 +16,16 @@ if __name__ == "__main__":
     env = RoutingEnv(start_pos, end_pos)
     max_step = env.wsize ** 2
 
-    device = torch.device('cuda')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     PPO_model = ACNetwork().to(device)
-    #PPO_model.load_state_dict(torch.load('RL_agent_a.pt'))
+    # 先執行 BC_train.py 會產生 IL_agent_a.pt，有的話就從那組權重開始
+    if os.path.exists('IL_agent_a.pt'):
+        PPO_model.load_state_dict(torch.load('IL_agent_a.pt', map_location=device))
 
     # ----------------------------------------- #
     # 參數設置
     # ----------------------------------------- #
 
-    #num_episodes = 99999999  # 迭代次數
     actor_lr = 2e-6  # 策略網路學習率
     critic_lr = 2e-6  # 價值網路學習率
     lmbda = 0.95  # 優勢函數系數
@@ -42,13 +45,6 @@ if __name__ == "__main__":
     # ----------------------------------------- #
     # 訓練--回合更新 on_policy
     # ----------------------------------------- #
-
-    # done = False
-    # start_pos, end_pos = generate_coordinates()
-    # start_pos, end_pos, shorts = expert.instruct(start_pos, end_pos)
-    # while shorts:
-    #     start_pos, end_pos = generate_coordinates()
-    #     start_pos, end_pos, shorts = expert.instruct(start_pos, end_pos)
 
     i = 0
     while True:
@@ -75,14 +71,16 @@ if __name__ == "__main__":
         }
         while not done and num_step < max_step:
             executing_id = switcher(executing_id, num_agents, state)
-            if i % 100 < 1 :
+            # 每 100 回合有 1 回合用模型自己的動作，其餘照專家路線走
+            if i % 100 < 1:
                 action = PPO_agent[executing_id-1].stochastic_action(state)
             else:
                 action = expert.policy[num_step]
-            next_state, reward, done, _ = env.step(executing_id, action)  # 环境更新
+            # 要在 step 之前記錄：env.step 會直接改動同一個 state 物件
             transition_dict['observations'].append(state.getObservation(executing_id))
             transition_dict['distances'].append(state.getDistance(executing_id))
             transition_dict['positions'].append(state.getPos(executing_id))
+            next_state, reward, done, _ = env.step(executing_id, action)  # 环境更新
             transition_dict['actions'].append(action)
             transition_dict['next_observations'].append(next_state.getObservation(executing_id))
             transition_dict['next_distances'].append(next_state.getDistance(executing_id))
@@ -102,7 +100,8 @@ if __name__ == "__main__":
             transition_dict[key] = np.array(transition_dict[key])
 
         centralized_agent.learn(transition_dict)
-        if done :
+        # 只畫模型自己走完的回合
+        if done and i % 100 == 0:
             name = 'routing_pic' + str(i) + '.png'
             RoutePainter(20, state.paths, name)
 

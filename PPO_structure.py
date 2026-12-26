@@ -39,7 +39,7 @@ class PPO:
         return action
 
     # 測試用確定性動作選擇
-    def deterministic_action(self, state, pp=-1):
+    def deterministic_action(self, state):
         obs_tensor = torch.tensor(state.getObservation(self.ag_id), dtype=torch.float).unsqueeze(0).to(self.device)
         dis_tensor = torch.tensor(state.getDistance(self.ag_id), dtype=torch.float).unsqueeze(0).to(self.device)
         pos_tensor = torch.tensor(state.getPos(self.ag_id), dtype=torch.float).unsqueeze(0).to(self.device)
@@ -49,8 +49,6 @@ class PPO:
         #print(probs)
 
         action = torch.argmax(probs).item()
-        if pp != -1:
-            return pp
         return action
 
     # 训练

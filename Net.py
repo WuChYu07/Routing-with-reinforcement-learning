@@ -92,7 +92,7 @@ class ACNetwork(nn.Module):
         self.value_network = ValueNetwork(self.common_network1)
 
     def forward(self, obs, dis, pos):
-        return self.policy_network(obs, dis, pos), self.value_network(obs, dis)
+        return self.policy_network(obs, dis, pos), self.value_network(obs, dis, pos)
 
     def forward_policy(self, obs, dis, pos):
         return self.policy_network(obs, dis, pos)

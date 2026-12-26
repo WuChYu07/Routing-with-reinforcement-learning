@@ -15,15 +15,15 @@ if __name__ == "__main__":
     env = RoutingEnv(start_pos, end_pos)
     max_step = env.wsize ** 2
 
-    device = torch.device('cuda')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     PPO_model = ACNetwork().to(device)
-    PPO_model.load_state_dict(torch.load('RL_agent_a.pt'))
+    PPO_model.load_state_dict(torch.load('RL_agent_a.pt', map_location=device))
 
     # ----------------------------------------- #
     # 參數設置
     # ----------------------------------------- #
 
-    num_episodes = 100000  # 迭代次數
+    num_episodes = 100  # 測試回合數
     actor_lr = 2e-5  # 策略網路學習率
     critic_lr = 2e-5  # 價值網路學習率
     lmbda = 0.95  # 優勢函數系數
@@ -38,18 +38,17 @@ if __name__ == "__main__":
     PPO_agent = [PPO(i + 1, PPO_model, actor_lr, critic_lr, lmbda, epochs, eps, gamma, device) for i in range(num_agents)]  # decentralized execution
 
     # ----------------------------------------- #
-    # 訓練--回合更新 on_policy
+    # 測試--只用訓練好的模型選動作
     # ----------------------------------------- #
 
-    done = False
-    i = 0
-    while not done:
+    completed = 0
+    for i in range(num_episodes):
+        # 專家只用來挑出確定有解的題目，不提供動作
         start_pos, end_pos = generate_coordinates(size=20, n=5)
-        if True:
+        start_pos, end_pos, shorts = e.instruct(start_pos, end_pos)
+        while shorts:
+            start_pos, end_pos = generate_coordinates()
             start_pos, end_pos, shorts = e.instruct(start_pos, end_pos)
-            while shorts:
-                start_pos, end_pos = generate_coordinates()
-                start_pos, end_pos, shorts = e.instruct(start_pos, end_pos)
         state = env.reset(start_pos, end_pos)  # 環境重置
         done = False  # 任務完成
         episode_return, executing_id, num_step = 0, 0, 0  # 總reward, 正在執行動作的agent ID
@@ -58,7 +57,7 @@ if __name__ == "__main__":
 
         while not done and num_step < max_step:
             executing_id = switcher(executing_id, num_agents, state)
-            action = PPO_agent[executing_id-1].deterministic_action(state, e.policy[num_step])  # 動作選擇
+            action = PPO_agent[executing_id-1].deterministic_action(state)  # 動作選擇
             next_state, reward, done, _ = env.step(executing_id, action)  # 環境更新
             state = next_state
             num_step += 1
@@ -66,8 +65,10 @@ if __name__ == "__main__":
 
         print('Episode', i, 'Total_reward:', episode_return, ', Done: ', done)
         if done:
+            completed += 1
             RoutePainter(20, state.paths, 'result.png')
-        i += 1
+
+    print('Completed', completed, 'of', num_episodes, 'episodes')
 
 
 

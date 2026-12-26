@@ -220,7 +220,6 @@ def RoutePainter(grid_size, final_paths, name):
 
     plt.legend()
     plt.savefig(name)
-    plt.show()
     plt.close()
 
 def switcher(ag_id, num_agents, cur_state):
